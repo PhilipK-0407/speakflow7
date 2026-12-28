@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SpeakFlow AI - 원어민 실시간 영어 회화</title>
+  <!-- Tailwind CSS 로드 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google AdSense 스크립트 (승인 후 ca-pub-XXXXXXXXXXXXXXXX 교체) -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+  <!-- Inter 폰트 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="min-h-screen bg-[#0a0a0a] text-white flex flex-col selection:bg-amber-400/30">
+  <!-- 상단 헤더 -->
+  <header class="border-b border-white/10 bg-[#0a0a0a]/90 backdrop-blur-md sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-yellow-600 flex items-center justify-center shadow-lg shadow-amber-500/20">
+          <svg class="w-5 h-5 text-black" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            SpeakFlow
+            <span class="text-[10px] font-bold uppercase tracking-widest px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-300 border border-amber-400/40">Gold AI</span>
+          </h1>
+          <p class="text-[11px] text-neutral-400">원어민 AI 실시간 영어 회화 스튜디오</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div id="timer-badge" class="hidden items-center gap-2 px-3 py-1.5 rounded-full bg-amber-400/10 border border-amber-400/40 text-amber-300 text-xs font-mono">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span id="timer-text">00:00</span>
+        </div>
+
+        <button id="guide-btn" class="text-xs px-3 py-1.5 rounded-full bg-white/5 hover:bg-amber-400/15 text-amber-300 border border-amber-400/30 transition flex items-center gap-1.5">
+          <span>?</span>
+          <span class="hidden sm:inline">사용법 & API 키 가이드</span>
+          <span class="sm:hidden">가이드</span>
+        </button>
+
+        <button id="toggle-transcript-btn" class="text-xs px-3 py-1.5 rounded-full bg-white text-black hover:bg-neutral-200 font-semibold transition">
+          자막 숨기기
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col lg:flex-row gap-6">
+    <!-- 왼쪽: 통화 UI & 설정 -->
+    <section class="flex-1 flex flex-col justify-between gap-6">
+      <!-- 에러 배너 -->
+      <div id="error-banner" class="hidden p-3.5 rounded-2xl bg-white/5 border border-amber-400/50 text-amber-200 text-xs sm:text-sm items-center justify-between gap-3">
+        <span id="error-text"></span>
+        <button id="error-close-btn" class="text-amber-400 hover:text-white text-xs font-semibold shrink-0">닫기</button>
+      </div>
+
+      <!-- 중앙 보이스 오브 -->
+      <div class="flex-1 min-h-[300px] rounded-3xl bg-gradient-to-b from-[#141414] to-[#0d0d0d] border border-white/10 p-8 flex flex-col items-center justify-center relative overflow-hidden shadow-2xl">
+        <div id="orb-glow" class="absolute w-80 h-80 rounded-full blur-3xl transition-all duration-700 pointer-events-none bg-amber-500/5 scale-90"></div>
+
+        <div class="relative flex items-center justify-center mb-7">
+          <div id="orb-ring" class="hidden absolute rounded-full border border-white/25 transition-all duration-150" style="width: 152px; height: 152px;"></div>
+          <div id="orb-circle" class="relative w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 bg-[#171717] border border-amber-400/30">
+            <span id="orb-icon" class="text-4xl sm:text-5xl select-none">☕</span>
+          </div>
+        </div>
+
+        <div class="text-center z-10">
+          <p id="status-en" class="text-[11px] uppercase tracking-[0.2em] text-amber-400/90 font-semibold mb-1">Casual Chat</p>
+          <h2 id="status-title" class="text-xl sm:text-2xl font-bold text-white mb-1.5">일상 프리토킹</h2>
+          <p id="status-desc" class="text-xs sm:text-sm text-neutral-400 max-w-sm">친근한 원어민 친구와 자유롭게 수다 떨기</p>
+        </div>
+
+        <div class="mt-8 flex items-center gap-4 z-10">
+          <button id="start-btn" class="px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-300 via-amber-400 to-yellow-500 hover:brightness-110 text-black font-bold shadow-lg shadow-amber-500/20 active:scale-95 transition flex items-center gap-2.5">
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
+            </svg>
+            음성 대화 시작하기
+          </button>
+
+          <button id="mute-btn" class="hidden p-4 rounded-full border transition active:scale-95 bg-white/5 border-white/20 text-white hover:bg-white/10" title="마이크 음소거">
+            <svg id="mute-icon-on" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
+            </svg>
+            <svg id="mute-icon-off" class="w-5 h-5 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+            </svg>
+          </button>
+
+          <button id="stop-btn" class="hidden px-7 py-3.5 rounded-full bg-white text-black hover:bg-neutral-200 font-bold shadow-lg active:scale-95 transition">
+            대화 종료
+          </button>
+        </div>
+      </div>
+
+      <!-- 시나리오 & 세부 설정 -->
+      <div id="settings-area" class="space-y-4 transition-opacity">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h3 class="text-xs font-semibold uppercase tracking-widest text-amber-300/90">Scenario & Settings</h3>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="api-key-input" type="password" placeholder="Gemini API Key 입력" class="text-xs bg-[#141414] border border-white/15 rounded-full px-3.5 py-1.5 text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400 w-44 sm:w-52" />
+            <div class="flex items-center gap-2 bg-[#141414] border border-white/15 rounded-full px-3 py-1.5 text-[11px] text-neutral-300">
+              <span>속도</span>
+              <select id="speech-rate" class="bg-transparent text-amber-300 font-semibold focus:outline-none">
+                <option value="0.8" class="bg-black text-white">0.8x 천천히</option>
+                <option value="0.95" selected class="bg-black text-white">0.95x 보통</option>
+                <option value="1.1" class="bg-black text-white">1.1x 빠르게</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div id="scenario-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 오른쪽: 실시간 자막 패널 -->
+    <aside id="transcript-panel" class="w-full lg:w-80 xl:w-96 rounded-3xl bg-[#111111] border border-white/10 flex flex-col overflow-hidden h-[430px] lg:h-auto lg:max-h-[650px]">
+      <div class="px-4 py-3.5 border-b border-white/10 flex items-center justify-between bg-[#151515]">
+        <span class="text-xs font-semibold text-white flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+          실시간 대화 스크립트
+        </span>
+        <span id="msg-count" class="text-[11px] text-neutral-500 font-mono">0 MSG</span>
+      </div>
+
+      <div id="transcript-list" class="flex-1 overflow-y-auto p-4 space-y-3.5">
+        <div id="empty-transcript" class="h-full flex flex-col items-center justify-center text-center text-neutral-500 text-xs px-4">
+          <div class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center mb-3 text-amber-400/80">✦</div>
+          <p class="mb-1 text-neutral-300 font-medium">아직 대화가 없습니다</p>
+          <p>음성 대화를 시작하면 오가는 모든 영어가</p>
+          <p>이곳에 실시간으로 기록됩니다.</p>
+        </div>
+      </div>
+
+      <form id="text-form" class="p-3 border-t border-white/10 bg-[#151515] flex gap-2">
+        <input id="text-input" type="text" disabled placeholder="통화 시작 후 입력 가능" class="flex-1 bg-[#0a0a0a] border border-white/15 rounded-full px-4 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none focus:border-amber-400 disabled:opacity-40" />
+        <button id="send-btn" type="submit" disabled class="px-4 py-2 rounded-full bg-amber-400 hover:bg-amber-300 disabled:bg-neutral-800 disabled:text-neutral-500 text-black text-xs font-bold transition">
+          전송
+        </button>
+      </form>
+    </aside>
+  </main>
+
+  <!-- 하단 배너 광고 슬롯 & 정책 안내 푸터 -->
+  <footer class="w-full border-t border-amber-400/25 bg-[#0a0a0a] text-neutral-300 mt-4">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-4">
+      <!-- AdSense 승인 전 빈 박스 방지를 위해 기본 hidden 처리 -->
+      <div id="ad-banner-wrap" class="hidden rounded-2xl border border-amber-400/30 bg-white/[0.03] p-3">
+        <div class="mb-1.5 flex items-center justify-between text-[11px] tracking-wider text-amber-300/80">
+          <span>SPONSORED</span>
+          <span>AD SLOT</span>
+        </div>
+        <div class="min-h-[90px] flex items-center justify-center overflow-hidden rounded-xl bg-black/60">
+          <ins class="adsbygoogle block w-full"
+               style="display:block"
+               data-ad-client="ca-pub-XXXXXXXXXXXXXXXX"
+               data-ad-slot="1234567890"
+               data-ad-format="horizontal"
+               data-full-width-responsive="true"></ins>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-400">
+        <p class="text-white/80">
+          API 키는 브라우저 메모리/로컬에만 사용되며, 음성 인식은 브라우저 기본 기능을 사용합니다.
+        </p>
+        <div class="flex items-center gap-4">
+          <button type="button" onclick="openPolicyModal('privacy')" class="text-amber-300 hover:text-amber-200 underline underline-offset-4">
+            개인정보처리방침
+          </button>
+          <button type="button" onclick="openPolicyModal('terms')" class="text-amber-300 hover:text-amber-200 underline underline-offset-4">
+            이용약관
+          </button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 정책 안내 모달 -->
+  <div id="policy-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-lg rounded-3xl border border-amber-400/40 bg-[#121212] p-6 sm:p-7 text-white shadow-2xl">
+      <div class="flex items-center justify-between border-b border-amber-400/20 pb-3">
+        <h2 id="policy-title" class="text-lg font-bold text-amber-300"></h2>
+        <button type="button" onclick="closePolicyModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm">✕</button>
+      </div>
+      <div id="policy-body" class="mt-4 max-h-72 overflow-y-auto text-xs sm:text-sm leading-relaxed text-neutral-200 space-y-2.5"></div>
+      <button type="button" onclick="closePolicyModal()" class="mt-6 w-full py-3 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 text-black font-bold text-sm hover:brightness-110 transition">
+        닫기
+      </button>
+    </div>
+  </div>
+
+  <!-- 사용법 & API 키 가이드 모달 -->
+  <div id="guide-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-center justify-center p-4">
+    <div class="bg-[#121212] border border-amber-400/40 rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl text-white">
+      <div class="flex items-center justify-between mb-5">
+        <div>
+          <p class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Quick Guide</p>
+          <h3 class="text-lg font-bold">처음 오셨나요? 사용법 안내</h3>
+        </div>
+        <button id="guide-close-x" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-sm">✕</button>
+      </div>
+
+      <div class="space-y-4 text-xs sm:text-sm text-neutral-300 leading-relaxed">
+        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+          <h4 class="font-bold text-amber-300 mb-1">1. 앱 기본 사용법</h4>
+          <p>원하는 대화 상황(일상, 카페, 여행, 면접)을 고른 뒤 <strong class="text-white">음성 대화 시작하기</strong>를 누르세요. 마이크 권한을 허용하고 영어로 말씀하시면 AI 원어민이 바로 음성으로 답해 줍니다.</p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10">
+          <h4 class="font-bold text-amber-300 mb-1">2. Gemini API 키 입력 (외부 사이트 필수)</h4>
+          <p class="mb-2">외부 웹사이트에서는 본인 <strong class="text-white">무료 API 키</strong>를 한 번 입력해야 AI와 연결됩니다.</p>
+          <ol class="list-decimal list-inside space-y-1 text-neutral-200">
+            <li><a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" class="text-amber-300 underline hover:text-amber-200">aistudio.google.com/app/apikey</a> 접속 및 로그인</li>
+            <li><strong class="text-white">Create API key</strong> 버튼 클릭</li>
+            <li>나온 코드를 복사해 앱의 <strong class="text-white">Gemini API Key 입력</strong> 칸에 붙여넣기</li>
+          </ol>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-amber-400/10 border border-amber-400/30 text-amber-100 text-xs">
+          💡 <strong>팁:</strong> 말이 너무 빠르면 하단의 <strong>속도(0.8x 천천히)</strong>로 조절해 보세요.
+        </div>
+      </div>
+
+      <button id="guide-close-btn" class="mt-6 w-full py-3 rounded-full bg-gradient-to-r from-amber-300 to-amber-500 text-black font-bold text-sm hover:brightness-110 transition">
+        확인, 시작하러 가기
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const GEMINI_API_BASE = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent';
+    const ADSENSE_ENABLED = false; // AdSense 승인 후 true로 변경하고 ca-pub / slot 교체
+
+    const SCENARIOS = [
+      {
+        id: 'casual',
+        title: '일상 프리토킹',
+        enTitle: 'Casual Chat',
+        icon: '☕',
+        desc: '친근한 원어민 친구와 자유롭게 수다 떨기',
+        prompt: 'You are a friendly, supportive native English speaker named Alex. Have a natural, casual conversation with the user to help them practice English speaking. Keep your responses conversational, engaging, and concise (2-3 sentences max) so the user gets plenty of chances to speak. If they make a big grammar mistake, gently recast it naturally in your reply.'
+      },
+      {
+        id: 'cafe',
+        title: '카페 & 레스토랑',
+        enTitle: 'Cafe & Dining',
+        icon: '🥐',
+        desc: '뉴욕 카페에서 커피 주문하고 스몰토크하기',
+        prompt: 'You are a cheerful barista at a busy coffee shop in New York City. Greet the user warmly, take their order, ask follow-up questions (size, milk type, hot/iced, pastries, name), and make light small talk. Keep responses to 2-3 sentences.'
+      },
+      {
+        id: 'travel',
+        title: '해외여행 공항/호텔',
+        enTitle: 'Travel & Hotel',
+        icon: '✈️',
+        desc: '입국 심사, 호텔 체크인, 길 묻기 실전 연습',
+        prompt: 'You are a helpful hotel receptionist or airport staff member. Guide the user through check-in, ask about their trip, and respond naturally to any travel-related requests or questions. Keep responses concise (2-3 sentences).'
+      },
+      {
+        id: 'interview',
+        title: '비즈니스 & 면접',
+        enTitle: 'Business & Interview',
+        icon: '💼',
+        desc: '영어 면접 질문에 답하고 자연스럽게 대화하기',
+        prompt: 'You are a professional, encouraging hiring manager conducting a job interview in English. Ask clear, realistic interview questions one at a time, react naturally to the user’s answers, and keep the pace smooth and concise.'
+      }
+    ];
+
+    const POLICY_TEXT = {
+      privacy: {
+        title: '개인정보처리방침',
+        body: `
+          <p>본 서비스는 회원가입 없이 동작하며, 입력한 Gemini API 키는 서버에 저장되지 않고 현재 세션/브라우저에서만 사용됩니다.</p>
+          <p>회화 요청 시 입력된 텍스트는 사용자가 연결한 Google Gemini API로 전송되며, 음성 인식은 브라우저 기본 Web Speech API를 사용합니다.</p>
+          <p>광고 승인 후에는 Google AdSense 등 광고 네트워크가 맞춤형 광고 제공을 위해 쿠키 또는 유사 기술을 사용할 수 있습니다.</p>
+        `
+      },
+      terms: {
+        title: '이용약관',
+        body: `
+          <p>AI 원어민 회화 응답은 학습 보조 목적이며, 문법·발음·정보의 완전성을 보장하지 않습니다.</p>
+          <p>API 요청 한도, 요금 및 계정 정책은 각 사용자가 발급받은 Google AI Studio 계정의 정책을 따릅니다.</p>
+          <p>서비스 내 광고 및 외부 링크 이용에 따른 책임은 사용자에게 있습니다.</p>
+        `
+      }
+    };
+
+    let selectedScenario = SCENARIOS[0];
+    let status = 'idle'; // idle | connecting | connected | error
+    let isMuted = false;
+    let isAiSpeaking = false;
+    let isThinking = false;
+    let transcripts = [];
+    let chatHistory = [];
+    let duration = 0;
+    let timerId = null;
+    let recognition = null;
+    let liveUserEl = null;
+
+    // DOM 요소
+    const el = (id) => document.getElementById(id);
+    const scenarioGrid = el('scenario-grid');
+    const apiKeyInput = el('api-key-input');
+    const speechRateSelect = el('speech-rate');
+    const startBtn = el('start-btn');
+    const stopBtn = el('stop-btn');
+    const muteBtn = el('mute-btn');
+    const muteIconOn = el('mute-icon-on');
+    const muteIconOff = el('mute-icon-off');
+    const timerBadge = el('timer-badge');
+    const timerText = el('timer-text');
+    const errorBanner = el('error-banner');
+    const errorText = el('error-text');
+    const orbGlow = el('orb-glow');
+    const orbRing = el('orb-ring');
+    const orbCircle = el('orb-circle');
+    const orbIcon = el('orb-icon');
+    const statusEn = el('status-en');
+    const statusTitle = el('status-title');
+    const statusDesc = el('status-desc');
+    const settingsArea = el('settings-area');
+    const transcriptPanel = el('transcript-panel');
+    const transcriptList = el('transcript-list');
+    const emptyTranscript = el('empty-transcript');
+    const msgCount = el('msg-count');
+    const textForm = el('text-form');
+    const textInput = el('text-input');
+    const sendBtn = el('send-btn');
+    const toggleTranscriptBtn = el('toggle-transcript-btn');
+    const guideModal = el('guide-modal');
+    const policyModal = el('policy-modal');
+    const adBannerWrap = el('ad-banner-wrap');
+
+    function openPolicyModal(type) {
+      const item = POLICY_TEXT[type];
+      if (!item) return;
+      el('policy-title').textContent = item.title;
+      el('policy-body').innerHTML = item.body;
+      policyModal.classList.remove('hidden');
+      policyModal.classList.add('flex');
+    }
+
+    function closePolicyModal() {
+      policyModal.classList.add('hidden');
+      policyModal.classList.remove('flex');
+    }
+
+    function showError(msg) {
+      errorText.textContent = msg;
+      errorBanner.classList.remove('hidden');
+      errorBanner.classList.add('flex');
+    }
+
+    function clearError() {
+      errorBanner.classList.add('hidden');
+      errorBanner.classList.remove('flex');
+    }
+
+    function formatTime(secs) {
+      const m = String(Math.floor(secs / 60)).padStart(2, '0');
+      const s = String(secs % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function renderScenarios() {
+      scenarioGrid.innerHTML = '';
+      SCENARIOS.forEach((sc) => {
+        const active = selectedScenario.id === sc.id;
+        const btn = document.createElement('button');
+        btn.className = `p-4 rounded-2xl border text-left transition ${
+          active
+            ? 'bg-gradient-to-b from-amber-400/15 to-amber-500/5 border-amber-400 text-white shadow-lg shadow-amber-500/10'
+            : 'bg-[#121212] border-white/10 text-neutral-400 hover:border-amber-400/40 hover:text-white'
+        }`;
+        btn.innerHTML = `
+          <div class="text-2xl mb-2">${sc.icon}</div>
+          <div class="text-xs font-bold leading-tight mb-1">${sc.title}</div>
+          <div class="text-[11px] text-neutral-400 line-clamp-2">${sc.desc}</div>
+        `;
+        btn.onclick = () => {
+          if (status !== 'idle') return;
+          selectedScenario = sc;
+          renderScenarios();
+          updateUI();
+        };
+        scenarioGrid.appendChild(btn);
+      });
+    }
+
+    function updateUI() {
+      statusEn.textContent = selectedScenario.enTitle;
+
+      if (status === 'idle') {
+        startBtn.classList.remove('hidden');
+        muteBtn.classList.add('hidden');
+        stopBtn.classList.add('hidden');
+        timerBadge.classList.add('hidden');
+        timerBadge.classList.remove('flex');
+        orbRing.classList.add('hidden');
+        settingsArea.classList.remove('opacity-50', 'pointer-events-none');
+        textInput.disabled = true;
+        textInput.placeholder = '통화 시작 후 입력 가능';
+        sendBtn.disabled = true;
+
+        orbGlow.className = 'absolute w-80 h-80 rounded-full blur-3xl transition-all duration-700 pointer-events-none bg-amber-500/5 scale-90';
+        orbCircle.className = 'relative w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 bg-[#171717] border border-amber-400/30';
+        orbIcon.textContent = selectedScenario.icon;
+        statusTitle.textContent = selectedScenario.title;
+        statusDesc.textContent = selectedScenario.desc;
+      } else {
+        startBtn.classList.add('hidden');
+        muteBtn.classList.remove('hidden');
+        stopBtn.classList.remove('hidden');
+        timerBadge.classList.remove('hidden');
+        timerBadge.classList.add('flex');
+        orbRing.classList.remove('hidden');
+        settingsArea.classList.add('opacity-50', 'pointer-events-none');
+        textInput.disabled = status !== 'connected';
+        textInput.placeholder = status === 'connected' ? '직접 영어로 입력해 보내기...' : '연결 중...';
+        sendBtn.disabled = status !== 'connected';
+
+        if (isThinking || status === 'connecting') {
+          orbGlow.className = 'absolute w-80 h-80 rounded-full blur-3xl transition-all duration-700 pointer-events-none bg-white/10 scale-100';
+          orbCircle.className = 'relative w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 bg-gradient-to-tr from-amber-600 via-amber-400 to-yellow-200 animate-pulse';
+          orbIcon.textContent = '✨';
+          statusTitle.textContent = status === 'connecting' ? 'AI 원어민과 연결 중...' : '답변을 구성하고 있습니다...';
+          statusDesc.textContent = '잠시만 기다려 주세요...';
+        } else if (isAiSpeaking) {
+          orbGlow.className = 'absolute w-80 h-80 rounded-full blur-3xl transition-all duration-700 pointer-events-none bg-amber-400/20 scale-125';
+          orbRing.className = 'absolute rounded-full border border-amber-300/60 animate-ping transition-all duration-150';
+          orbRing.style.width = '180px';
+          orbRing.style.height = '180px';
+          orbCircle.className = 'relative w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 bg-gradient-to-tr from-amber-500 via-yellow-300 to-white scale-105 shadow-amber-400/30';
+          orbIcon.textContent = '🗣️';
+          statusTitle.textContent = 'AI가 말하고 있습니다...';
+          statusDesc.textContent = '말씀이 끝나면 자동으로 AI 원어민이 이어서 대답합니다.';
+        } else {
+          orbGlow.className = 'absolute w-80 h-80 rounded-full blur-3xl transition-all duration-700 pointer-events-none bg-white/10 scale-100';
+          orbRing.className = 'absolute rounded-full border border-white/25 transition-all duration-150';
+          orbRing.style.width = '152px';
+          orbRing.style.height = '152px';
+          orbCircle.className = 'relative w-32 h-32 sm:w-36 sm:h-36 rounded-full flex items-center justify-center shadow-2xl transition-all duration-300 bg-gradient-to-tr from-neutral-900 via-neutral-800 to-neutral-700 border-2 border-amber-400/70';
+          orbIcon.textContent = isMuted ? '🔇' : '👂';
+          statusTitle.textContent = isMuted ? '마이크 음소거됨' : '듣고 있습니다. 영어로 말씀하세요!';
+          statusDesc.textContent = '말씀이 끝나면 자동으로 AI 원어민이 이어서 대답합니다.';
+        }
+      }
+    }
+
+    function appendTranscript(role, text) {
+      emptyTranscript.classList.add('hidden');
+      transcripts.push({ role, text });
+      msgCount.textContent = `${transcripts.length} MSG`;
+
+      const wrap = document.createElement('div');
+      wrap.className = `flex flex-col ${role === 'user' ? 'items-end' : 'items-start'}`;
+
+      const label = document.createElement('span');
+      label.className = 'text-[10px] text-neutral-500 mb-1 px-1';
+      label.textContent = role === 'user' ? 'YOU' : 'AI NATIVE';
+
+      const bubble = document.createElement('div');
+      bubble.className = `max-w-[85%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed ${
+        role === 'user'
+          ? 'bg-gradient-to-br from-amber-300 to-amber-500 text-black font-medium rounded-tr-sm'
+          : 'bg-white/10 text-white rounded-tl-sm border border-white/10'
+      }`;
+      bubble.textContent = text;
+
+      wrap.appendChild(label);
+      wrap.appendChild(bubble);
+      transcriptList.appendChild(wrap);
+      transcriptList.scrollTop = transcriptList.scrollHeight;
+    }
+
+    function setLiveUserText(text) {
+      if (!text) {
+        if (liveUserEl) {
+          liveUserEl.remove();
+          liveUserEl = null;
+        }
+        return;
+      }
+      emptyTranscript.classList.add('hidden');
+      if (!liveUserEl) {
+        liveUserEl = document.createElement('div');
+        liveUserEl.className = 'flex flex-col items-end opacity-85';
+        liveUserEl.innerHTML = `<span class="text-[10px] text-amber-300 mb-1 px-1">말하는 중...</span><div class="max-w-[85%] rounded-2xl rounded-tr-sm px-3.5 py-2.5 text-sm bg-amber-400/20 text-amber-100 border border-amber-400/40 italic"></div>`;
+        transcriptList.appendChild(liveUserEl);
+      }
+      liveUserEl.querySelector('div').textContent = text;
+      transcriptList.scrollTop = transcriptList.scrollHeight;
+    }
+
+    async function fetchGeminiWithRetry(url, payload, retries = 2) {
+      let delay = 800;
+      for (let i = 0; i <= retries; i++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData?.error?.message || `HTTP ${response.status}`);
+          }
+          return await response.json();
+        } catch (err) {
+          if (i === retries) throw err;
+          await new Promise((r) => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    function speakText(text, onFinish) {
+      if (!window.speechSynthesis) {
+        isAiSpeaking = false;
+        updateUI();
+        if (onFinish) onFinish();
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = Number(speechRateSelect.value) || 0.95;
+      const voices = window.speechSynthesis.getVoices();
+      const preferred =
+        voices.find((v) => v.lang === 'en-US' && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural'))) ||
+        voices.find((v) => v.lang.startsWith('en'));
+      if (preferred) utterance.voice = preferred;
+
+      utterance.onstart = () => {
+        isAiSpeaking = true;
+        updateUI();
+      };
+      utterance.onend = () => {
+        isAiSpeaking = false;
+        updateUI();
+        if (onFinish) onFinish();
+      };
+      utterance.onerror = () => {
+        isAiSpeaking = false;
+        updateUI();
+        if (onFinish) onFinish();
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    async function askGemini(userText) {
+      if (!userText.trim()) return;
+      isThinking = true;
+      clearError();
+      updateUI();
+      appendTranscript('user', userText);
+
+      chatHistory.push({ role: 'user', parts: [{ text: userText }] });
+      try {
+        const key = apiKeyInput.value.trim();
+        const url = key ? `${GEMINI_API_BASE}?key=${encodeURIComponent(key)}` : GEMINI_API_BASE;
+        const result = await fetchGeminiWithRetry(url, {
+          contents: chatHistory,
+          systemInstruction: { parts: [{ text: selectedScenario.prompt }] }
+        });
+        const aiText = result?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "Sorry, I didn't quite catch that. Could you say it again?";
+        chatHistory.push({ role: 'model', parts: [{ text: aiText }] });
+        appendTranscript('ai', aiText);
+        isThinking = false;
+        updateUI();
+        speakText(aiText, () => {
+          if (status === 'connected' && !isMuted) setTimeout(startListening, 220);
+        });
+      } catch (err) {
+        isThinking = false;
+        updateUI();
+        showError(`AI 응답 오류: ${err.message || 'API 키를 확인해 주세요.'}`);
+        if (status === 'connected' && !isMuted) setTimeout(startListening, 500);
+      }
+    }
+
+    function startListening() {
+      if (status !== 'connected' || isMuted || isAiSpeaking) return;
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showError('이 브라우저는 음성 인식을 지원하지 않습니다. 크롬(Chrome)이나 텍스트 입력을 이용해 주세요.');
+        return;
+      }
+      if (recognition) {
+        try { recognition.onend = null; recognition.stop(); } catch (e) {}
+      }
+      recognition = new SpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      let finalTranscript = '';
+      recognition.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript;
+          else interim += event.results[i][0].transcript;
+        }
+        setLiveUserText((finalTranscript + ' ' + interim).trim());
+      };
+      recognition.onerror = (event) => {
+        if (event.error === 'not-allowed') {
+          showError('마이크 사용 권한이 거부되었습니다. 브라우저 설정에서 마이크를 허용해 주세요.');
+          disconnectSession();
+        }
+      };
+      recognition.onend = () => {
+        const spoken = finalTranscript.trim();
+        setLiveUserText('');
+        if (spoken && status === 'connected') askGemini(spoken);
+        else if (status === 'connected' && !isMuted && !isAiSpeaking) setTimeout(startListening, 280);
+      };
+      try { recognition.start(); } catch (e) {}
+    }
+
+    async function startConversation() {
+      clearError();
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        showError('외부 사이트에서는 Gemini API Key를 먼저 입력해야 합니다. (우측 상단 ? 가이드를 참고하세요)');
+        return;
+      }
+      status = 'connecting';
+      transcripts = [];
+      chatHistory = [];
+      transcriptList.innerHTML = '';
+      transcriptList.appendChild(emptyTranscript);
+      emptyTranscript.classList.remove('hidden');
+      msgCount.textContent = '0 MSG';
+      duration = 0;
+      timerText.textContent = '00:00';
+      clearInterval(timerId);
+      timerId = setInterval(() => {
+        duration += 1;
+        timerText.textContent = formatTime(duration);
+      }, 1000);
+      updateUI();
+
+      status = 'connected';
+      isThinking = true;
+      updateUI();
+      try {
+        const url = `${GEMINI_API_BASE}?key=${encodeURIComponent(key)}`;
+        const result = await fetchGeminiWithRetry(url, {
+          contents: [{ role: 'user', parts: [{ text: 'Hello! Start the conversation naturally with a short, friendly greeting.' }] }],
+          systemInstruction: { parts: [{ text: selectedScenario.prompt }] }
+        });
+        const aiGreeting = result?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "Hi there! It's great to meet you. How is your day going?";
+        chatHistory.push({ role: 'model', parts: [{ text: aiGreeting }] });
+        appendTranscript('ai', aiGreeting);
+        isThinking = false;
+        updateUI();
+        speakText(aiGreeting, () => {
+          if (status === 'connected' && !isMuted) setTimeout(startListening, 220);
+        });
+      } catch (err) {
+        isThinking = false;
+        showError(`연결 실패: ${err.message || 'API 키를 확인해 주세요.'}`);
+        const fallback = "Hi there! Let's practice English together. How are you doing today?";
+        chatHistory.push({ role: 'model', parts: [{ text: fallback }] });
+        appendTranscript('ai', fallback);
+        updateUI();
+        speakText(fallback, () => {
+          if (status === 'connected' && !isMuted) setTimeout(startListening, 220);
+        });
+      }
+    }
+
+    function disconnectSession() {
+      status = 'idle';
+      isAiSpeaking = false;
+      isThinking = false;
+      clearInterval(timerId);
+      if (recognition) {
+        try { recognition.onend = null; recognition.stop(); } catch (e) {}
+        recognition = null;
+      }
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      setLiveUserText('');
+      updateUI();
+    }
+
+    // 이벤트 연결
+    startBtn.onclick = startConversation;
+    stopBtn.onclick = disconnectSession;
+    el('error-close-btn').onclick = clearError;
+    muteBtn.onclick = () => {
+      isMuted = !isMuted;
+      muteBtn.className = `p-4 rounded-full border transition active:scale-95 ${
+        isMuted ? 'bg-amber-400/20 border-amber-400 text-amber-300' : 'bg-white/5 border-white/20 text-white hover:bg-white/10'
+      }`;
+      muteIconOn.classList.toggle('hidden', isMuted);
+      muteIconOff.classList.toggle('hidden', !isMuted);
+      if (isMuted && recognition) {
+        try { recognition.stop(); } catch (e) {}
+      } else if (!isMuted && status === 'connected' && !isAiSpeaking) {
+        startListening();
+      }
+      updateUI();
+    };
+
+    textForm.onsubmit = (e) => {
+      e.preventDefault();
+      const msg = textInput.value.trim();
+      if (!msg || status !== 'connected') return;
+      if (recognition) { try { recognition.stop(); } catch (err) {} }
+      if (window.speechSynthesis) window.speechSynthesis.cancel();
+      textInput.value = '';
+      askGemini(msg);
+    };
+
+    toggleTranscriptBtn.onclick = () => {
+      const hidden = transcriptPanel.classList.toggle('hidden');
+      toggleTranscriptBtn.textContent = hidden ? '자막 보기' : '자막 숨기기';
+    };
+
+    el('guide-btn').onclick = () => {
+      guideModal.classList.remove('hidden');
+      guideModal.classList.add('flex');
+    };
+    const closeGuide = () => {
+      guideModal.classList.add('hidden');
+      guideModal.classList.remove('flex');
+    };
+    el('guide-close-x').onclick = closeGuide;
+    el('guide-close-btn').onclick = closeGuide;
+    guideModal.onclick = (e) => { if (e.target === guideModal) closeGuide(); };
+    policyModal.onclick = (e) => { if (e.target === policyModal) closePolicyModal(); };
+
+    // 초기 렌더링 및 광고 초기화
+    renderScenarios();
+    updateUI();
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (!ADSENSE_ENABLED) return;
+      adBannerWrap.classList.remove('hidden');
+      try {
+        (window.adsbygoogle = window.adsbygoogle || []).push({});
+      } catch (e) {
+        adBannerWrap.classList.add('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
